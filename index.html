@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LDPlayer Automation Framework - Pro Dashboard</title>
+    
+    <!-- Core Dependencies -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Socket.IO Client -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
+    
+    <!-- Custom Styles -->
+    <style>
+        :root {
+            --bg-dark: #0d1117;
+            --card-dark: #161b22;
+            --border-dark: #30363d;
+            --accent-blue: #2f81f7;
+            --accent-green: #238636;
+            --accent-red: #da3633;
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            overflow: hidden; /* App-like feel */
+        }
+
+        /* Module Management */
+        .module-section {
+            display: none;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        .module-section.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Components */
+        .glass-panel {
+            background: rgba(22, 27, 34, 0.95);
+            border: 1px solid var(--border-dark);
+            backdrop-filter: blur(8px);
+        }
+        
+        .nav-item.active {
+            background-color: #1f6feb;
+            color: white;
+            border-left: 3px solid #a5d6ff;
+        }
+
+        /* Scrollbars */
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: var(--bg-dark); }
+        .custom-scroll::-webkit-scrollbar-thumb { background: var(--border-dark); border-radius: 3px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+        /* Stealth & Security Specifics */
+        .stealth-active { border-color: var(--accent-green); box-shadow: 0 0 10px rgba(35, 134, 54, 0.2); }
+        .risk-high { border-color: var(--accent-red); box-shadow: 0 0 10px rgba(218, 54, 51, 0.2); }
+
+        /* Profile Cards */
+        .profile-card:hover { border-color: var(--accent-blue); transform: translateY(-2px); }
+        .glass-effect {
+            background: rgba(22, 27, 34, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border-dark);
+        }
+
+        /* Toast */
+        #global-toast {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 9999;
+        }
+
+        /* YOLO Canvas */
+        .yolo-canvas-container {
+            background-image: radial-gradient(#30363d 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen">
+
+    <!-- HEADER -->
+    <header class="h-14 bg-[#161b22] border-b border-[#30363d] flex items-center justify-between px-4 z-50">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded bg-gradient-to-br from-blue-600 to-purple-600 flex items-center justify-center text-white font-bold">LD</div>
+            <h1 class="font-bold text-sm tracking-wide">LDPLAYER <span class="text-blue-400">PRO SUITE</span></h1>
+        </div>
+        
+        <div class="flex items-center gap-4 text-xs font-mono">
+            <div id="backend-status" class="flex items-center gap-2 px-3 py-1 rounded-full bg-red-900/30 text-red-400 border border-red-800 cursor-pointer" onclick="ApiService.showConnectionPanel()">
+                <div id="backend-status-dot" class="w-2 h-2 rounded-full bg-red-500"></div>
+                <span id="backend-status-text">BACKEND: DISCONNECTED</span>
+            </div>
+            <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-green-900/30 text-green-400 border border-green-800">
+                <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+                STEALTH ENGINE: ACTIVE
+            </div>
+            <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-blue-900/30 text-blue-400 border border-blue-800">
+                <i class="fas fa-server"></i>
+                ADB SERVER: CONNECTED (24)
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <button onclick="toggleModal('yolo-modal')" class="bg-[#238636] hover:bg-[#2ea043] text-white px-3 py-1.5 rounded text-xs font-bold transition flex items-center gap-2">
+                <i class="fas fa-brain"></i> YOLO STUDIO
+            </button>
+            <button class="w-8 h-8 rounded-full bg-gray-800 hover:bg-gray-700 flex items-center justify-center text-gray-400 transition">
+                <i class="fas fa-bell"></i>
+            </button>
+            <div class="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-xs">A</div>
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden">
+        
+        <!-- SIDEBAR NAVIGATION -->
+        <aside class="w-64 bg-[#0d1117] border-r border-[#30363d] flex flex-col overflow-y-auto custom-scroll">
+            <div class="p-4 space-y-6">
+                
+                <!-- Core Group -->
+                <div>
+                    <div class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2 px-2">Core Control</div>
+                    <nav class="space-y-1">
+                        <button onclick="switchModule('dashboard')" class="nav-item active w-full text-left px-3 py-2 rounded text-sm text-gray-300 hover:bg-gray-800 transition flex items-center gap-3">
+                            <i class="fas fa-th-large w-5 text-center"></i> Dashboard
+                        </button>
+                        <button onclick="switchModule('devices')" class="nav-item w-full text-left px-3 py-2 rounded text-sm text-gray-300 hover:bg-gray-800 transition flex items-center gap-3">
+                            <i class="fas fa-mobile-alt w-5 text-center"></i> Devices
+                        </button>
+                        <button onclick="switchModule('profiles')" class="nav-item w-full text-left px-3 py-2 rounded text-sm text-gray-300 hover:bg-gray-800 transition flex items-center gap-3">
+                            <i class="fas fa-id-card w-5 text-center"></i> Profiles Manager
+                        </button>
+                        <button onclick="switchModule('webview')" class="nav-item w-full text-left px-3 py-2 rounded text-sm text-gray-300 hover:bg-gray-800 transition flex items-center gap-3">
+                            <i class="fas fa-globe w-5 text-center"></i> WebView
+                        </button>
+                        <button onclick="switchModule('touch')" class="nav-item w-full text-left px-3 py-2 rounded text-sm text-gray-300 hover:bg-gray-800 transition flex items-center gap-3">
+                            <i class="fas fa-fingerprint w-5 text-center"></i> Touch Control
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- Automation Group -->
+                <div>
+                    <div class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2 px-2">Automation</div>
+                    <nav class="space-y-1">
+                        <button onclick="switchModule('macros')" class="nav-item w-full text-left px-3 py-2 rounded text-sm text-gray-300 hover:bg-gray-800 transition flex items-center gap-3">
+                            <i class="fas fa-play-circle w-5 text-center"></i> Macros
+                        </button>
+                        <button onclick="switchModule('scripts')" class="nav-item w-full text-left px-3 py-2 rounded text-sm text-gray-300 hover:bg-gray-800 transition flex items-center gap-3">
+                            <i class="fas fa-code w-5 text-center"></i> Scripts
+                        </button>
+                        <button onclick="switchModule('flow')" class="nav-item w-full text-left px-3 py-2 rounded text-sm text-gray-300 hover:bg-gray-800 transition flex items-center gap-3">
+                            <i class="fas fa-project-diagram w-5 text-center"></i> Automation Flow
+                        </button>
+                        <button onclick="switchModule('tasks')" class="nav-item w-full text-left px-3 py-2 rounded text-sm text-gray-300 hover:bg-gray-800 transition flex items-center gap-3">
+                            <i class="fas fa-tasks w-5 text-center"></i> Tasks Queue
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- Intelligence & Security -->
+                <div>
+                    <div class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2 px-2">Intelligence</div>
+                    <nav class="space-y-1">
+                        <button onclick="switchModule('detector')" class="nav-item w-full text-left px-3 py-2 rounded text-sm text-gray-300 hover:bg-gray-800 transition flex items-center gap-3">
+                            <i class="fas fa-eye w-5 text-center"></i> Visual Detector
+                        </button>
+                        <button onclick="switchModule('stealth')" class="nav-item w-full text-left px-3 py-2 rounded text-sm text-gray-300 hover:bg-gray-800 transition flex items-center gap-3">
+                            <i class="fas fa-user-secret w-5 text-center text-green-400"></i> Stealth Dashboard
+                        </button>
+                    </nav>
+                </div>
+
+                 <!-- System -->
+                 <div>
+                    <div class="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-2 px-2">System</div>
+                    <nav class="space-y-1">
+                        <button onclick="switchModule('performance')" class="nav-item w-full text-left px-3 py-2 rounded text-sm text-gray-300 hover:bg-gray-800 transition flex items-center gap-3">
+                            <i class="fas fa-chart-line w-5 text-center"></i> Performance
+                        </button>
+                        <button onclick="switchModule('logs')" class="nav-item w-full text-left px-3 py-2 rounded text-sm text-gray-300 hover:bg-gray-800 transition flex items-center gap-3">
+                            <i class="fas fa-terminal w-5 text-center"></i> Logs
+                        </button>
+                        <button onclick="switchModule('settings')" class="nav-item w-full text-left px-3 py-2 rounded text-sm text-gray-300 hover:bg-gray-800 transition flex items-center gap-3">
+                            <i class="fas fa-cog w-5 text-center"></i> Settings
+                        </button>
+                    </nav>
+                </div>
+
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="flex-1 overflow-y-auto bg-[#0d1117] p-6 relative custom-scroll">
+
+            <!-- 1. DASHBOARD OVERVIEW -->
+            <section id="module-dashboard" class="module-section active">
+                <h2 class="text-2xl font-bold mb-6 text-white border-b border-gray-800 pb-2">Overview</h2>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                    <div class="glass-panel p-4 rounded-lg border-l-4 border-blue-500">
+                        <div class="text-xs text-gray-500 font-bold uppercase">Active Devices</div>
+                        <div class="text-3xl font-black text-white mt-1">24<span class="text-sm text-gray-500 font-normal">/30</span></div>
+                    </div>
+                    <div class="glass-panel p-4 rounded-lg border-l-4 border-green-500">
+                        <div class="text-xs text-gray-500 font-bold uppercase">Success Rate</div>
+                        <div class="text-3xl font-black text-white mt-1">98.5%</div>
+                    </div>
+                    <div class="glass-panel p-4 rounded-lg border-l-4 border-purple-500">
+                        <div class="text-xs text-gray-500 font-bold uppercase">Tasks Queued</div>
+                        <div class="text-3xl font-black text-white mt-1">142</div>
+                    </div>
+                    <div class="glass-panel p-4 rounded-lg border-l-4 border-red-500">
+                        <div class="text-xs text-gray-500 font-bold uppercase">Critical Alerts</div>
+                        <div class="text-3xl font-black text-white mt-1">0</div>
+                    </div>
+                </div>
+                <!-- Add more dashboard widgets here -->
+            </section>
+
+            <!-- 2. DEVICES MODULE -->
+            <section id="module-devices" class="module-section">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-white">Device Management</h2>
+                    <div class="flex gap-2">
+                        <button class="px-3 py-1.5 bg-gray-800 rounded text-xs hover:bg-gray-700">Sort by ID</button>
+                        <button class="px-3 py-1.5 bg-blue-600 rounded text-xs font-bold text-white">Start All</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4" id="devices-grid">
+                    <!-- JS will populate this -->
+                </div>
+            </section>
+
+            <!-- PROFILES MANAGER MODULE -->
+            <section id="module-profiles" class="module-section">
+                <div class="flex justify-between items-center mb-6 border-b border-gray-800 pb-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-white">Profiles Hardware</h2>
+                        <p class="text-xs text-gray-500">Configuration du fingerprinting et ressources par instance.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="randomizeAllProfiles()" class="bg-gray-800 hover:bg-gray-700 text-white px-3 py-1.5 rounded text-xs border border-gray-700">
+                            <i class="fas fa-sync-alt mr-2"></i> Randomiser Tout
+                        </button>
+                        <button onclick="createNewProfile()" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded text-xs font-bold">
+                            <i class="fas fa-plus mr-2"></i> Nouveau Profil
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="profiles-container">
+                    <!-- Généré dynamiquement par JS -->
+                </div>
+            </section>
+
+            <!-- 3. WEBVIEW MODULE -->
+            <section id="module-webview" class="module-section">
+                <div class="glass-panel rounded-xl overflow-hidden flex flex-col h-[80vh]">
+                    <div class="bg-gray-900 p-2 flex items-center gap-2 border-b border-gray-700">
+                        <button class="text-gray-400 hover:text-white px-2"><i class="fas fa-arrow-left"></i></button>
+                        <button class="text-gray-400 hover:text-white px-2"><i class="fas fa-arrow-right"></i></button>
+                        <button class="text-gray-400 hover:text-white px-2"><i class="fas fa-redo"></i></button>
+                        <input type="text" value="https://example-game-login.com/auth" class="flex-1 bg-black border border-gray-700 rounded px-3 py-1 text-xs text-gray-300 font-mono">
+                    </div>
+                    <div class="flex-1 bg-white relative">
+                        <div class="absolute inset-0 flex items-center justify-center text-gray-400">
+                            <i class="fas fa-globe fa-3x mb-4"></i>
+                            <p>WebView Content Simulation</p>
+                        </div>
+                    </div>
+                    <div class="p-2 bg-gray-900 border-t border-gray-700 flex justify-between text-xs text-gray-500">
+                        <span>Render Engine: Chrome 98.0.4758</span>
+                        <span>User-Agent: Random (Android 12)</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. MACROS MODULE -->
+            <section id="module-macros" class="module-section">
+                <div class="flex gap-6 h-[80vh]">
+                    <div class="w-1/3 glass-panel rounded-lg p-4 flex flex-col">
+                        <h3 class="font-bold mb-4 text-white">Macro Library</h3>
+                        <div class="space-y-2 overflow-y-auto flex-1 custom-scroll">
+                            <div class="p-3 bg-gray-800/50 rounded hover:bg-gray-800 cursor-pointer border border-transparent hover:border-blue-500 transition">
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="font-bold text-sm text-white">Daily_Quest_Farm</span>
+                                    <span class="text-[10px] bg-blue-900 text-blue-300 px-1.5 rounded">RPG</span>
+                                </div>
+                                <div class="text-xs text-gray-500">Duration: ~45s • Steps: 12</div>
+                            </div>
+                            <!-- More items -->
+                        </div>
+                        <button class="mt-4 w-full py-2 bg-blue-600 rounded font-bold text-sm text-white"><i class="fas fa-plus mr-2"></i>New Macro</button>
+                    </div>
+                    <div class="w-2/3 glass-panel rounded-lg p-4 flex flex-col">
+                        <div class="flex justify-between items-center mb-4 pb-2 border-b border-gray-700">
+                            <h3 class="font-bold text-white">Editor: Daily_Quest_Farm</h3>
+                            <div class="flex gap-2">
+                                <button class="text-xs bg-gray-800 px-2 py-1 rounded text-green-400"><i class="fas fa-play mr-1"></i>Test</button>
+                                <button class="text-xs bg-gray-800 px-2 py-1 rounded"><i class="fas fa-save mr-1"></i>Save</button>
+                            </div>
+                        </div>
+                        <div class="flex-1 bg-[#0d1117] rounded border border-gray-800 p-4 space-y-3 overflow-y-auto custom-scroll relative">
+                            <!-- Macro Steps Visualization -->
+                            <div class="flex items-center gap-3 p-2 bg-gray-800 rounded border border-gray-700">
+                                <span class="bg-blue-600/20 text-blue-400 w-6 h-6 rounded flex items-center justify-center text-xs font-bold">1</span>
+                                <div class="flex-1">
+                                    <div class="text-xs font-bold text-white">Click (Randomized)</div>
+                                    <div class="text-[10px] text-gray-500">X: 450±5, Y: 820±5</div>
+                                </div>
+                                <span class="text-xs text-gray-600">Delay: 200ms</span>
+                            </div>
+                            <div class="flex items-center gap-3 p-2 bg-gray-800 rounded border border-gray-700">
+                                <span class="bg-purple-600/20 text-purple-400 w-6 h-6 rounded flex items-center justify-center text-xs font-bold">2</span>
+                                <div class="flex-1">
+                                    <div class="text-xs font-bold text-white">Swipe (Bezier Curve)</div>
+                                    <div class="text-[10px] text-gray-500">From (100,200) To (100, 600)</div>
+                                </div>
+                                <span class="text-xs text-gray-600">Duration: 800ms</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. SCRIPTS MODULE -->
+            <section id="module-scripts" class="module-section">
+                <div class="glass-panel rounded-lg overflow-hidden h-[80vh] flex flex-col">
+                    <div class="bg-[#161b22] p-2 flex items-center justify-between border-b border-gray-700">
+                        <div class="flex gap-2">
+                            <span class="px-3 py-1 bg-gray-800 text-white text-xs rounded-t border-t border-blue-500">main.py</span>
+                            <span class="px-3 py-1 text-gray-500 text-xs hover:text-white cursor-pointer">utils.py</span>
+                        </div>
+                        <button class="text-green-400 hover:text-green-300"><i class="fas fa-play"></i> Run</button>
+                    </div>
+                    <div class="flex-1 bg-[#0d1117] p-4 font-mono text-sm text-gray-300 overflow-auto">
+<pre>
+<span class="text-purple-400">import</span> ldplayer_api <span class="text-purple-400">as</span> ld
+<span class="text-purple-400">import</span> time
+<span class="text-purple-400">import</span> random
+
+<span class="text-gray-500"># Connect to device 0</span>
+device = ld.connect(<span class="text-green-400">"emulator-5554"</span>)
+
+<span class="text-blue-400">def</span> <span class="text-yellow-400">farm_resources</span>():
+    <span class="text-gray-500">""" Main farming loop with stealth checks """</span>
+    print(<span class="text-green-400">"Starting farming routine..."</span>)
+    
+    <span class="text-purple-400">if</span> device.find_image(<span class="text-green-400">"start_btn.png"</span>):
+        device.click_randomized(x=100, y=200, variance=5)
+        time.sleep(random.uniform(0.5, 1.2))
+    
+    <span class="text-purple-400">else</span>:
+        print(<span class="text-red-400">"Button not found!"</span>)
+
+<span class="text-purple-400">if</span> __name__ == <span class="text-green-400">"__main__"</span>:
+    farm_resources()
+</pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. TASKS MODULE -->
+            <section id="module-tasks" class="module-section">
+                <h2 class="text-2xl font-bold text-white mb-6">Task Queue Manager</h2>
+                <div class="glass-panel rounded-lg overflow-hidden">
+                    <table class="w-full text-left text-sm text-gray-400">
+                        <thead class="bg-gray-800 text-xs uppercase font-bold text-gray-500">
+                            <tr>
+                                <th class="p-3">Priority</th>
+                                <th class="p-3">Task Name</th>
+                                <th class="p-3">Instance</th>
+                                <th class="p-3">Progress</th>
+                                <th class="p-3">Status</th>
+                                <th class="p-3 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-800">
+                            <tr class="hover:bg-gray-800/50">
+                                <td class="p-3"><span class="bg-red-900/50 text-red-400 px-2 py-0.5 rounded text-[10px]">HIGH</span></td>
+                                <td class="p-3 font-medium text-white">Daily Login Batch</td>
+                                <td class="p-3">Group: ALL (24)</td>
+                                <td class="p-3">
+                                    <div class="w-24 h-1.5 bg-gray-700 rounded-full overflow-hidden">
+                                        <div class="bg-blue-500 h-full" style="width: 75%"></div>
+                                    </div>
+                                </td>
+                                <td class="p-3 text-blue-400 text-xs">Processing...</td>
+                                <td class="p-3 text-right"><i class="fas fa-ellipsis-v cursor-pointer hover:text-white"></i></td>
+                            </tr>
+                            <tr class="hover:bg-gray-800/50">
+                                <td class="p-3"><span class="bg-gray-800 text-gray-400 px-2 py-0.5 rounded text-[10px]">NORMAL</span></td>
+                                <td class="p-3 font-medium text-white">Inventory Cleanup</td>
+                                <td class="p-3">Instance #04</td>
+                                <td class="p-3">
+                                    <div class="w-24 h-1.5 bg-gray-700 rounded-full overflow-hidden">
+                                        <div class="bg-gray-500 h-full" style="width: 0%"></div>
+                                    </div>
+                                </td>
+                                <td class="p-3 text-gray-500 text-xs">Pending</td>
+                                <td class="p-3 text-right"><i class="fas fa-ellipsis-v cursor-pointer hover:text-white"></i></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 7. VISUAL DETECTOR -->
+            <section id="module-detector" class="module-section">
+                <div class="grid grid-cols-3 gap-6 h-[80vh]">
+                    <div class="col-span-2 glass-panel rounded-lg p-1 relative flex items-center justify-center bg-black overflow-hidden group">
+                        <!-- Simulated Screen -->
+                        <img src="https://images.unsplash.com/photo-1614027164847-1b28cfe1df60?q=80&w=1000&auto=format&fit=crop" class="max-w-full opacity-60">
+                        <!-- Overlay Elements -->
+                        <div class="absolute border-2 border-green-500 w-32 h-16 top-1/4 left-1/3 flex items-start justify-start">
+                            <span class="bg-green-500 text-black text-[10px] font-bold px-1">Login_Btn (98%)</span>
+                        </div>
+                         <div class="absolute border-2 border-red-500 w-24 h-32 bottom-1/4 right-1/4 flex items-start justify-start">
+                            <span class="bg-red-500 text-white text-[10px] font-bold px-1">Enemy (84%)</span>
+                        </div>
+                    </div>
+                    <div class="glass-panel p-4 rounded-lg flex flex-col">
+                        <h3 class="font-bold text-white mb-4">Detection Settings</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="text-xs text-gray-500 mb-1 block">Confidence Threshold</label>
+                                <input type="range" class="w-full accent-blue-500" value="80">
+                                <div class="flex justify-between text-[10px] text-gray-500"><span>0%</span><span>80%</span><span>100%</span></div>
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-500 mb-1 block">Algorithm</label>
+                                <select class="w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-white">
+                                    <option>YOLO v8 Nano (Fastest)</option>
+                                    <option>OpenCV Template Match</option>
+                                    <option>OCR (Tesseract)</option>
+                                </select>
+                            </div>
+                            <div class="pt-4 border-t border-gray-800">
+                                <button class="w-full bg-blue-600 hover:bg-blue-500 text-white py-2 rounded text-sm font-bold">Scan Current Frame</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 8. STEALTH DASHBOARD -->
+            <section id="module-stealth" class="module-section">
+                <div class="flex justify-between items-end mb-6 border-b border-gray-800 pb-4">
+                    <div>
+                        <h2 class="text-3xl font-black text-white tracking-tight">SECURITY & STEALTH</h2>
+                        <p class="text-gray-500 text-sm mt-1">Anti-Detection countermeasures and fingerprint spoofing</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-sm text-gray-500">Current Risk Score</div>
+                        <div class="text-3xl font-black text-green-500">LOW <span class="text-lg text-gray-600">4/100</span></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <!-- Fingerprint Card -->
+                    <div class="glass-panel p-6 rounded-xl stealth-active">
+                        <div class="flex items-center gap-3 mb-4">
+                            <i class="fas fa-fingerprint text-green-400 text-xl"></i>
+                            <h3 class="font-bold text-white">Device Fingerprint</h3>
+                        </div>
+                        <div class="space-y-4">
+                            <div class="bg-gray-900 p-3 rounded border border-gray-700">
+                                <div class="text-[10px] text-gray-500 uppercase">Model</div>
+                                <div class="text-sm text-white font-mono">Samsung Galaxy S21 Ultra</div>
+                            </div>
+                            <div class="bg-gray-900 p-3 rounded border border-gray-700">
+                                <div class="text-[10px] text-gray-500 uppercase">IMEI</div>
+                                <div class="text-sm text-white font-mono flex justify-between">
+                                    <span>864209041239441</span>
+                                    <i class="fas fa-sync-alt cursor-pointer hover:text-blue-400"></i>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 text-xs text-green-400">
+                                <i class="fas fa-check-circle"></i> Root Hiding Active
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Network Card -->
+                    <div class="glass-panel p-6 rounded-xl">
+                        <div class="flex items-center gap-3 mb-4">
+                            <i class="fas fa-network-wired text-blue-400 text-xl"></i>
+                            <h3 class="font-bold text-white">Network Spoofing</h3>
+                        </div>
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-300">Proxy Rotation</span>
+                                <div class="w-10 h-5 bg-green-600 rounded-full relative cursor-pointer"><div class="absolute right-1 top-1 w-3 h-3 bg-white rounded-full"></div></div>
+                            </div>
+                            <div class="bg-gray-900 p-3 rounded border border-gray-700">
+                                <div class="text-[10px] text-gray-500 uppercase">Current IP</div>
+                                <div class="text-sm text-white font-mono">192.144.XX.XX (US)</div>
+                            </div>
+                             <div class="bg-gray-900 p-3 rounded border border-gray-700">
+                                <div class="text-[10px] text-gray-500 uppercase">MAC Address</div>
+                                <div class="text-sm text-white font-mono">00:1A:2B:3C:4D:5E</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Human Behavior -->
+                    <div class="glass-panel p-6 rounded-xl">
+                        <div class="flex items-center gap-3 mb-4">
+                            <i class="fas fa-user-astronaut text-purple-400 text-xl"></i>
+                            <h3 class="font-bold text-white">Human Behavior</h3>
+                        </div>
+                        <div class="space-y-4">
+                             <div>
+                                <div class="flex justify-between text-xs text-gray-400 mb-1">
+                                    <span>Click Variance</span>
+                                    <span>High</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-gray-800 rounded-full overflow-hidden">
+                                    <div class="bg-purple-500 h-full" style="width: 80%"></div>
+                                </div>
+                            </div>
+                             <div>
+                                <div class="flex justify-between text-xs text-gray-400 mb-1">
+                                    <span>Reaction Delay</span>
+                                    <span>300-800ms</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-gray-800 rounded-full overflow-hidden">
+                                    <div class="bg-purple-500 h-full" style="width: 60%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+             <!-- 9. SETTINGS MODULE -->
+             <section id="module-settings" class="module-section">
+                <h2 class="text-2xl font-bold text-white mb-6">System Settings</h2>
+                <div class="glass-panel p-6 rounded-lg">
+                    <div class="flex gap-6">
+                        <div class="w-48 space-y-1">
+                            <button class="w-full text-left px-3 py-2 bg-blue-600/20 text-blue-400 rounded text-sm font-bold">General</button>
+                            <button class="w-full text-left px-3 py-2 hover:bg-gray-800 text-gray-400 rounded text-sm">ADB Connection</button>
+                            <button class="w-full text-left px-3 py-2 hover:bg-gray-800 text-gray-400 rounded text-sm">Storage</button>
+                            <button class="w-full text-left px-3 py-2 hover:bg-gray-800 text-gray-400 rounded text-sm">Updates</button>
+                        </div>
+                        <div class="flex-1 space-y-6">
+                            <div>
+                                <h3 class="font-bold text-white mb-2">LDPlayer Path</h3>
+                                <input type="text" value="C:\LDPlayer\LDPlayer9\dnplayer.exe" class="w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-gray-300">
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-white mb-2">Performance Mode</h3>
+                                <div class="flex gap-4">
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="radio" name="perf" checked class="accent-blue-500">
+                                        <span class="text-sm text-gray-300">Balanced</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="radio" name="perf" class="accent-blue-500">
+                                        <span class="text-sm text-gray-300">High Performance</span>
+                                    </label>
+                                    <label class="flex items-center gap-2 cursor-pointer">
+                                        <input type="radio" name="perf" class="accent-blue-500">
+                                        <span class="text-sm text-gray-300">Low Resources (Eco)</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 10. LOGS MODULE -->
+            <section id="module-logs" class="module-section">
+                <div class="flex flex-col h-[85vh] glass-panel rounded-lg overflow-hidden">
+                    <div class="bg-gray-900 p-2 flex gap-2 border-b border-gray-700">
+                        <input type="text" placeholder="Filter logs..." class="bg-black border border-gray-700 rounded px-3 py-1 text-xs text-gray-300 flex-1">
+                        <select class="bg-black border border-gray-700 rounded text-xs text-gray-300 px-2">
+                            <option>All Levels</option>
+                            <option>Info</option>
+                            <option>Warning</option>
+                            <option>Error</option>
+                        </select>
+                        <button class="text-gray-400 hover:text-white px-2"><i class="fas fa-trash"></i></button>
+                    </div>
+                    <div class="flex-1 bg-[#0d1117] p-2 overflow-y-auto font-mono text-[11px] space-y-1" id="log-container">
+                        <!-- Logs generated by JS -->
+                    </div>
+                </div>
+            </section>
+ 
+ <!-- ========================================== -->
+<!-- MODULE 11: TOUCH CONTROL (Remplacement)    -->
+<!-- ========================================== -->
+<section id="module-touch" class="module-section">
+    <div class="flex h-[85vh] gap-6">
+        <!-- Controls Sidebar -->
+        <div class="w-64 glass-panel p-4 rounded-lg flex flex-col gap-4">
+            <h3 class="text-white font-bold border-b border-gray-700 pb-2">Outils Tactiles</h3>
+            
+            <div class="grid grid-cols-2 gap-2">
+                <button class="p-3 bg-gray-800 hover:bg-blue-600 hover:text-white rounded text-gray-400 transition flex flex-col items-center gap-1 group">
+                    <i class="fas fa-mouse-pointer text-lg"></i>
+                    <span class="text-[10px]">Tap</span>
+                </button>
+                <button class="p-3 bg-gray-800 hover:bg-blue-600 hover:text-white rounded text-gray-400 transition flex flex-col items-center gap-1 group">
+                    <i class="fas fa-arrows-alt-h text-lg"></i>
+                    <span class="text-[10px]">Swipe</span>
+                </button>
+                <button class="p-3 bg-gray-800 hover:bg-blue-600 hover:text-white rounded text-gray-400 transition flex flex-col items-center gap-1 group">
+                    <i class="fas fa-compress-arrows-alt text-lg"></i>
+                    <span class="text-[10px]">Pinch</span>
+                </button>
+                <button class="p-3 bg-gray-800 hover:bg-blue-600 hover:text-white rounded text-gray-400 transition flex flex-col items-center gap-1 group">
+                    <i class="fas fa-sync-alt text-lg"></i>
+                    <span class="text-[10px]">Shake</span>
+                </button>
+            </div>
+
+            <div class="mt-4">
+                <div class="text-xs font-bold text-gray-500 uppercase mb-2">Multi-Instance Sync</div>
+                <label class="flex items-center gap-2 p-2 bg-blue-900/20 border border-blue-800 rounded cursor-pointer">
+                    <input type="checkbox" checked class="accent-blue-500 w-4 h-4">
+                    <span class="text-sm text-blue-300 font-bold">Broadcasting Active</span>
+                </label>
+                <p class="text-[10px] text-gray-500 mt-1">Les actions sont répliquées sur 24 instances avec un délai aléatoire (Stealth).</p>
+            </div>
+
+            <div class="mt-auto">
+                <button class="w-full bg-red-900/30 text-red-400 border border-red-800 py-2 rounded text-xs font-bold hover:bg-red-900/50">
+                    <i class="fas fa-circle mr-2"></i> REC MACRO
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Phone View -->
+        <div class="flex-1 flex justify-center bg-[#050505] rounded-xl border border-gray-800 relative overflow-hidden">
+            <div class="relative h-full aspect-[9/16] bg-black shadow-2xl border-x-4 border-gray-800">
+                <!-- Screen Content -->
+                <img src="https://images.unsplash.com/photo-1593305841991-05c29736560e?q=80&w=600&auto=format&fit=crop" class="w-full h-full object-cover opacity-80">
+                
+                <!-- Touch Heatmap Overlay -->
+                <div id="touch-overlay" class="absolute inset-0 cursor-crosshair">
+                    <!-- JS will inject click markers here -->
+                    <div class="absolute top-1/2 left-1/2 w-8 h-8 -translate-x-1/2 -translate-y-1/2 bg-white/20 rounded-full border border-white/50 animate-ping"></div>
+                </div>
+
+                <!-- Android Nav Bar -->
+                <div class="absolute bottom-0 w-full h-12 bg-black/80 backdrop-blur flex justify-around items-center text-gray-400">
+                    <button class="hover:text-white"><i class="fas fa-bars"></i></button>
+                    <button class="hover:text-white"><i class="far fa-square"></i></button>
+                    <button class="hover:text-white"><i class="fas fa-chevron-left"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ========================================== -->
+<!-- MODULE 12: AUTOMATION FLOW (Remplacement)  -->
+<!-- ========================================== -->
+<section id="module-flow" class="module-section">
+    <div class="h-[85vh] flex flex-col">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-2xl font-bold text-white">Automation Logic Flow</h2>
+            <div class="flex gap-2">
+                <button class="bg-blue-600 px-3 py-1.5 rounded text-xs font-bold text-white"><i class="fas fa-play mr-2"></i>Run Flow</button>
+                <button class="bg-gray-800 px-3 py-1.5 rounded text-xs text-white"><i class="fas fa-plus mr-2"></i>Add Node</button>
+            </div>
+        </div>
+        
+        <!-- Blueprint / Node Canvas Area -->
+        <div class="flex-1 bg-[#121212] rounded-xl border border-gray-800 relative overflow-hidden bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9IjEiIGZpbGw9IiMzMzMiLz48L3N2Zz4=')]">
+            
+            <!-- Node 1: Start -->
+            <div class="absolute top-10 left-10 w-48 bg-gray-800 border-l-4 border-green-500 rounded shadow-lg p-0">
+                <div class="bg-gray-900 p-2 text-xs font-bold text-gray-300 flex justify-between">
+                    <span>EVENT: ON START</span>
+                    <i class="fas fa-play-circle text-green-500"></i>
+                </div>
+                <div class="p-3 text-[10px] text-gray-400">Triggered when macro initializes.</div>
+                <div class="absolute right-[-10px] top-6 w-3 h-3 bg-white rounded-full border-2 border-gray-600 z-10"></div>
+            </div>
+
+            <!-- SVG Connector Line -->
+            <svg class="absolute inset-0 pointer-events-none" style="z-index: 0;">
+                <path d="M 242 74 C 292 74, 292 154, 342 154" stroke="#555" stroke-width="2" fill="none" />
+                <path d="M 534 154 C 584 154, 584 74, 634 74" stroke="#555" stroke-width="2" fill="none" />
+            </svg>
+
+            <!-- Node 2: Visual Check -->
+            <div class="absolute top-28 left-[350px] w-48 bg-gray-800 border-l-4 border-blue-500 rounded shadow-lg">
+                <div class="absolute left-[-6px] top-6 w-3 h-3 bg-blue-500 rounded-full border-2 border-gray-800"></div>
+                <div class="bg-gray-900 p-2 text-xs font-bold text-gray-300 flex justify-between">
+                    <span>CHECK: IMAGE</span>
+                    <i class="fas fa-eye text-blue-500"></i>
+                </div>
+                <div class="p-2 space-y-1">
+                    <div class="bg-black p-1 rounded border border-gray-700 flex items-center gap-2">
+                        <img src="https://via.placeholder.com/20" class="w-5 h-5 rounded">
+                        <span class="text-[10px] text-gray-400">login_btn.png</span>
+                    </div>
+                    <div class="flex justify-between text-[9px] text-gray-500">
+                        <span>Confidence > 90%</span>
+                    </div>
+                </div>
+                <div class="absolute right-[-6px] top-6 w-3 h-3 bg-green-500 rounded-full border-2 border-gray-800" title="True"></div>
+                <div class="absolute right-[-6px] top-16 w-3 h-3 bg-red-500 rounded-full border-2 border-gray-800" title="False"></div>
+            </div>
+
+            <!-- Node 3: Action -->
+            <div class="absolute top-10 left-[640px] w-48 bg-gray-800 border-l-4 border-orange-500 rounded shadow-lg">
+                <div class="absolute left-[-6px] top-6 w-3 h-3 bg-orange-500 rounded-full border-2 border-gray-800"></div>
+                <div class="bg-gray-900 p-2 text-xs font-bold text-gray-300 flex justify-between">
+                    <span>ACTION: CLICK</span>
+                    <i class="fas fa-mouse text-orange-500"></i>
+                </div>
+                <div class="p-3 text-[10px] text-gray-400">
+                    Coords: 450, 820<br>
+                    Randomization: ±5px
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+<!-- ========================================== -->
+<!-- MODULE 13: PERFORMANCE (Remplacement)      -->
+<!-- ========================================== -->
+<section id="module-performance" class="module-section">
+    <div class="flex flex-col h-[85vh]">
+        <div class="grid grid-cols-4 gap-4 mb-6">
+            <div class="glass-panel p-4 rounded-lg">
+                <div class="text-xs text-gray-500">Total CPU (Host)</div>
+                <div class="text-2xl font-black text-white">42%</div>
+                <div class="w-full bg-gray-800 h-1 mt-2 rounded-full overflow-hidden"><div class="bg-blue-500 w-[42%] h-full"></div></div>
+            </div>
+            <div class="glass-panel p-4 rounded-lg">
+                <div class="text-xs text-gray-500">Total RAM</div>
+                <div class="text-2xl font-black text-white">24.5 GB</div>
+                <div class="w-full bg-gray-800 h-1 mt-2 rounded-full overflow-hidden"><div class="bg-purple-500 w-[65%] h-full"></div></div>
+            </div>
+            <div class="glass-panel p-4 rounded-lg">
+                <div class="text-xs text-gray-500">Network Uplink</div>
+                <div class="text-2xl font-black text-white">4.2 MB/s</div>
+                <div class="w-full bg-gray-800 h-1 mt-2 rounded-full overflow-hidden"><div class="bg-green-500 w-[30%] h-full"></div></div>
+            </div>
+            <div class="glass-panel p-4 rounded-lg">
+                <div class="text-xs text-gray-500">GPU Load</div>
+                <div class="text-2xl font-black text-white">18%</div>
+                <div class="w-full bg-gray-800 h-1 mt-2 rounded-full overflow-hidden"><div class="bg-orange-500 w-[18%] h-full"></div></div>
+            </div>
+        </div>
+
+        <div class="glass-panel rounded-xl overflow-hidden flex-1 flex flex-col">
+            <div class="bg-gray-900 px-4 py-2 border-b border-gray-700 flex text-xs font-bold text-gray-500 uppercase">
+                <div class="w-16">ID</div>
+                <div class="w-32">Instance Name</div>
+                <div class="w-24">Status</div>
+                <div class="flex-1">CPU History (60s)</div>
+                <div class="w-20 text-right">FPS</div>
+                <div class="w-20 text-right">RAM</div>
+            </div>
+            
+            <div class="overflow-y-auto custom-scroll flex-1 p-2 space-y-1" id="perf-list">
+                <!-- JS Will Populate This -->
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ========================================== -->
+<!-- JAVASCRIPT SUPPLEMENTAIRE                  -->
+<!-- ========================================== -->
+<script>
+    // 1. Initialisation Module Performance
+    function initPerformance() {
+        const list = document.getElementById('perf-list');
+        if(!list) return;
+        
+        list.innerHTML = '';
+        for(let i=1; i<=15; i++) {
+            const cpuVal = Math.floor(Math.random() * 60) + 10;
+            const ramVal = (Math.random() * 2 + 1).toFixed(1);
+            
+            list.innerHTML += `
+                <div class="flex items-center px-4 py-2 hover:bg-gray-800/50 rounded border border-transparent hover:border-gray-700 transition group">
+                    <div class="w-16 text-gray-500 font-mono text-xs">#${i.toString().padStart(2, '0')}</div>
+                    <div class="w-32 text-white text-sm font-bold">LDPlayer-${i}</div>
+                    <div class="w-24"><span class="bg-green-900/30 text-green-400 px-2 py-0.5 rounded text-[10px] border border-green-900">RUNNING</span></div>
+                    <div class="flex-1 pr-8 flex items-center">
+                        <div class="h-8 flex-1 bg-gray-800 rounded relative overflow-hidden">
+                            <!-- Fake Sparkline using CSS gradients for demo -->
+                            <div class="absolute bottom-0 left-0 w-[10%] h-[${Math.random()*100}%] bg-blue-500 opacity-50"></div>
+                            <div class="absolute bottom-0 left-[10%] w-[10%] h-[${Math.random()*100}%] bg-blue-500 opacity-50"></div>
+                            <div class="absolute bottom-0 left-[20%] w-[10%] h-[${Math.random()*100}%] bg-blue-500 opacity-50"></div>
+                            <div class="absolute bottom-0 left-[30%] w-[10%] h-[${Math.random()*100}%] bg-blue-500 opacity-50"></div>
+                            <div class="absolute bottom-0 left-[40%] w-[10%] h-[${Math.random()*100}%] bg-blue-500 opacity-50"></div>
+                            <div class="absolute bottom-0 left-[50%] w-[10%] h-[${Math.random()*100}%] bg-blue-500 opacity-50"></div>
+                            <div class="absolute bottom-0 left-[60%] w-[10%] h-[${Math.random()*100}%] bg-blue-500 opacity-50"></div>
+                            <div class="absolute bottom-0 left-[70%] w-[10%] h-[${Math.random()*100}%] bg-blue-500 opacity-50"></div>
+                            <div class="absolute bottom-0 left-[80%] w-[10%] h-[${Math.random()*100}%] bg-blue-500 opacity-50"></div>
+                            <div class="absolute bottom-0 left-[90%] w-[10%] h-[${cpuVal}%] bg-blue-400"></div>
+                        </div>
+                    </div>
+                    <div class="w-20 text-right text-sm font-mono text-gray-300">60 FPS</div>
+                    <div class="w-20 text-right text-sm font-mono text-purple-400">${ramVal} GB</div>
+                </div>
+            `;
+        }
+    }
+
+    // 2. Touch Control Simulation
+    const touchOverlay = document.getElementById('touch-overlay');
+    if(touchOverlay) {
+        touchOverlay.addEventListener('mousedown', (e) => {
+            const rect = touchOverlay.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            // Visual Effect
+            const ripple = document.createElement('div');
+            ripple.className = 'absolute w-6 h-6 bg-white/40 rounded-full border border-white pointer-events-none animate-ping';
+            ripple.style.left = (x - 12) + 'px';
+            ripple.style.top = (y - 12) + 'px';
+            touchOverlay.appendChild(ripple);
+            
+            // Remove after animation
+            setTimeout(() => ripple.remove(), 1000);
+            
+            // Console Log
+            console.log(`[TOUCH] Tap sent to Host at X:${Math.floor(x)} Y:${Math.floor(y)}`);
+        });
+    }
+
+    // Initialize supplemental modules on load
+    document.addEventListener('DOMContentLoaded', () => {
+        initPerformance();
+    });
+</script>
+
+            <!-- Placeholders for other modules -->
+            <section id="module-touch" class="module-section"><h2 class="text-white">Touch Control Module</h2></section>
+            <section id="module-flow" class="module-section"><h2 class="text-white">Automation Flow Module</h2></section>
+            <section id="module-performance" class="module-section"><h2 class="text-white">Performance Module</h2></section>
+
+        </main>
+    </div>
+
+    <!-- MODAL: YOLO TRAINING STUDIO -->
+    <div id="yolo-modal" class="fixed inset-0 bg-black/90 z-[100] hidden flex items-center justify-center p-8">
+        <div class="bg-[#161b22] w-full h-full max-w-6xl rounded-xl border border-gray-700 flex flex-col shadow-2xl">
+            <div class="p-4 border-b border-gray-700 flex justify-between items-center bg-[#0d1117]">
+                <div class="flex items-center gap-4">
+                    <h2 class="text-xl font-black text-white"><i class="fas fa-brain text-blue-500 mr-2"></i>YOLO TRAINING STUDIO PRO</h2>
+                    <span class="bg-blue-900/30 text-blue-400 px-2 py-0.5 rounded text-xs border border-blue-800">v8.2.0</span>
+                </div>
+                <button onclick="toggleModal('yolo-modal')" class="text-gray-400 hover:text-white text-xl">&times;</button>
+            </div>
+            <div class="flex-1 flex overflow-hidden">
+                <div class="w-16 bg-[#0d1117] border-r border-gray-700 flex flex-col items-center py-4 gap-4">
+                    <button class="p-2 text-blue-500 bg-blue-900/20 rounded"><i class="fas fa-mouse-pointer"></i></button>
+                    <button class="p-2 text-gray-500 hover:text-gray-300"><i class="fas fa-vector-square"></i></button>
+                    <button class="p-2 text-gray-500 hover:text-gray-300"><i class="fas fa-draw-polygon"></i></button>
+                </div>
+                <div class="flex-1 bg-[#0d1117] yolo-canvas-container relative flex items-center justify-center">
+                    <div class="border-2 border-dashed border-gray-700 rounded-lg p-12 text-center text-gray-500">
+                        <i class="fas fa-image fa-3x mb-4"></i>
+                        <p>Drag & Drop Training Images Here</p>
+                        <button class="mt-4 px-4 py-2 bg-gray-800 rounded hover:bg-gray-700 text-sm">or Browse Files</button>
+                    </div>
+                </div>
+                <div class="w-72 bg-[#161b22] border-l border-gray-700 p-4">
+                    <h3 class="text-xs font-bold text-gray-500 uppercase mb-4">Labels</h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center text-sm text-gray-300 bg-gray-800 p-2 rounded">
+                            <span class="flex items-center gap-2"><div class="w-2 h-2 bg-red-500 rounded-full"></div> Enemy</span>
+                            <span>12</span>
+                        </div>
+                        <div class="flex justify-between items-center text-sm text-gray-300 bg-gray-800 p-2 rounded">
+                            <span class="flex items-center gap-2"><div class="w-2 h-2 bg-green-500 rounded-full"></div> Resource</span>
+                            <span>45</span>
+                        </div>
+                    </div>
+                    <button class="mt-4 w-full bg-blue-600 hover:bg-blue-500 text-white py-2 rounded text-sm font-bold">Export Dataset</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION GLOBAL -->
+    <div id="global-toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 glass-effect px-6 py-3 rounded-full text-sm font-medium opacity-0 pointer-events-none transition-all duration-300 translate-y-4 flex items-center gap-3 z-[9999] border border-gray-600 shadow-2xl">
+        <i id="toast-icon" class="fas fa-info-circle text-blue-400"></i>
+        <span id="toast-msg">Ready</span>
+    </div>
+
+    <!-- Scripts -->
+    <script>
+        // ---------- TOAST SYSTEM ----------
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('global-toast');
+            const icon = document.getElementById('toast-icon');
+            const msgEl = document.getElementById('toast-msg');
+            if (!toast) return;
+            const icons = { success: 'fa-check-circle text-green-400', error: 'fa-exclamation-circle text-red-400', info: 'fa-info-circle text-blue-400' };
+            icon.className = `fas ${icons[type] || icons.info}`;
+            msgEl.innerText = msg;
+            toast.classList.add('opacity-100', 'translate-y-0');
+            toast.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+            setTimeout(() => { toast.classList.remove('opacity-100', 'translate-y-0'); toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none'); }, 2800);
+        }
+
+        // ---------- PROFILES MANAGER ----------
+        const profilesData = [
+            { id: 0, name: "LDPlayer-0", model: "Samsung S21", imei: "358201...", cpu: 4, ram: 8, android: "9.0" },
+            { id: 1, name: "LDPlayer-1", model: "Google Pixel 6", imei: "864209...", cpu: 2, ram: 4, android: "11.0" },
+            { id: 2, name: "LDPlayer-2", model: "OnePlus 9 Pro", imei: "449102...", cpu: 4, ram: 12, android: "12.0" },
+            { id: 3, name: "LDPlayer-3", model: "Xiaomi Mi 11", imei: "910023...", cpu: 2, ram: 4, android: "10.0" }
+        ];
+
+        function renderProfiles() {
+            const container = document.getElementById('profiles-container');
+            if (!container) return;
+            container.innerHTML = profilesData.map(p => `
+                <div class="glass-panel p-5 rounded-xl profile-card transition group border-l-4 border-l-blue-500">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h3 class="font-bold text-white text-lg">${p.name}</h3>
+                            <span class="text-[10px] text-gray-500 uppercase font-mono">UID: ${Math.random().toString(36).substr(2, 9).toUpperCase()}</span>
+                        </div>
+                        <div class="bg-blue-900/30 text-blue-400 p-2 rounded-lg">
+                            <i class="fas fa-microchip"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-3 mb-6">
+                        <div class="flex justify-between text-xs border-b border-gray-800 pb-1">
+                            <span class="text-gray-500">Modèle Emulé</span>
+                            <span class="text-gray-300 font-bold">${p.model}</span>
+                        </div>
+                        <div class="flex justify-between text-xs border-b border-gray-800 pb-1">
+                            <span class="text-gray-500">IMEI / Android ID</span>
+                            <span class="text-blue-400 font-mono">${p.imei}</span>
+                        </div>
+                        <div class="flex justify-between text-xs border-b border-gray-800 pb-1">
+                            <span class="text-gray-500">Ressources (CPU/RAM)</span>
+                            <span class="text-gray-300">${p.cpu} Cores / ${p.ram}GB</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="spoofProfile(${p.id})" class="bg-gray-800 hover:bg-gray-700 text-white py-2 rounded text-[10px] font-bold transition">
+                            <i class="fas fa-fingerprint mr-1"></i> SPOOF ID
+                        </button>
+                        <button onclick="applyProfile(${p.id})" class="bg-blue-600 hover:bg-blue-500 text-white py-2 rounded text-[10px] font-bold transition">
+                            <i class="fas fa-save mr-1"></i> APPLIQUER
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function spoofProfile(id) { showToast(`🔄 Spoofing ID pour le profil #${id}`, 'info'); }
+        function applyProfile(id) { showToast(`✅ Profil #${id} appliqué`, 'success'); }
+        function randomizeAllProfiles() { showToast(`🎲 Randomisation de tous les profils`, 'info'); }
+        function createNewProfile() { showToast(`➕ Création d'un nouveau profil`, 'success'); }
+
+        // ---------- MODULE SWITCH (patched for profiles) ----------
+        const _origSwitchModule = typeof switchModule === 'function' ? switchModule : null;
+    </script>
+
+    <!-- Scripts -->
+    <script>
+        // Module Switching Logic
+        function switchModule(id) {
+            // Hide all
+            document.querySelectorAll('.module-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            
+            // Show target
+            const target = document.getElementById(`module-${id}`);
+            if(target) {
+                target.classList.add('active');
+            }
+            
+            // Active Nav State (Simulated finding the button)
+            const navBtn = Array.from(document.querySelectorAll('.nav-item')).find(btn => btn.getAttribute('onclick').includes(id));
+            if(navBtn) navBtn.classList.add('active');
+
+            // Render profiles when switching to profiles module
+            if(id === 'profiles') renderProfiles();
+        }
+
+        // Modal Logic
+        function toggleModal(id) {
+            const modal = document.getElementById(id);
+            if(modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        // Initialize Devices Grid with Dummy Data
+        function initDevices() {
+            const container = document.getElementById('devices-grid');
+            const devices = Array.from({length: 8}, (_, i) => ({
+                id: i+1,
+                status: Math.random() > 0.2 ? 'online' : 'offline',
+                fps: Math.floor(Math.random() * 30) + 30
+            }));
+
+            container.innerHTML = devices.map(d => `
+                <div class="glass-panel p-3 rounded-lg border border-gray-700 group hover:border-blue-500 transition cursor-pointer">
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="text-xs font-bold text-gray-400">LDPlayer-${d.id}</span>
+                        <div class="w-2 h-2 rounded-full ${d.status === 'online' ? 'bg-green-500 shadow-[0_0_5px_rgba(34,197,94,0.5)]' : 'bg-red-500'}"></div>
+                    </div>
+                    <div class="aspect-video bg-black rounded mb-2 relative overflow-hidden">
+                        <div class="absolute inset-0 flex items-center justify-center text-gray-700 text-xs">
+                            ${d.status === 'online' ? '<i class="fas fa-gamepad fa-2x opacity-20"></i>' : 'OFFLINE'}
+                        </div>
+                        ${d.status === 'online' ? '<div class="absolute bottom-1 right-1 text-[9px] bg-black/50 px-1 rounded text-white font-mono">' + d.fps + ' FPS</div>' : ''}
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="flex-1 bg-gray-800 hover:bg-gray-700 rounded py-1 text-[10px] text-gray-300"><i class="fas fa-play"></i></button>
+                        <button class="flex-1 bg-gray-800 hover:bg-gray-700 rounded py-1 text-[10px] text-gray-300"><i class="fas fa-terminal"></i></button>
+                        <button class="flex-1 bg-gray-800 hover:bg-gray-700 rounded py-1 text-[10px] text-gray-300"><i class="fas fa-cog"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Initialize Logs
+        function initLogs() {
+            const container = document.getElementById('log-container');
+            const logTypes = ['INFO', 'WARN', 'ERR', 'DBUG'];
+            const colors = {'INFO': 'text-blue-400', 'WARN': 'text-yellow-400', 'ERR': 'text-red-400', 'DBUG': 'text-gray-500'};
+            
+            for(let i=0; i<15; i++) {
+                const type = logTypes[Math.floor(Math.random()*logTypes.length)];
+                container.innerHTML += `
+                    <div class="hover:bg-gray-800 px-1 rounded">
+                        <span class="text-gray-600">[12:4${i}:05]</span>
+                        <span class="${colors[type]} font-bold w-8 inline-block">${type}</span>
+                        <span class="text-gray-300">Detailed system message for event ID #${Math.floor(Math.random()*9999)}...</span>
+                    </div>
+                `;
+            }
+        }
+
+        // On Load
+        window.addEventListener('DOMContentLoaded', () => {
+            initDevices();
+            initLogs();
+        });
+    </script>
+    <!-- ============================================== -->
+    <!-- API CONNECTION LAYER - Backend Integration     -->
+    <!-- ============================================== -->
+    <script>
+    // ================================================================
+    //  LDPlayer Pro Suite - API Service & Backend Connector
+    //  Non-destructive: wraps existing functions, adds real data flow
+    // ================================================================
+
+    const ApiService = (() => {
+        // --- Configuration ---
+        const CONFIG = {
+            BASE_URL: localStorage.getItem('ldp_api_url') || 'http://localhost:8000',
+            WS_URL: localStorage.getItem('ldp_ws_url') || 'http://localhost:8000',
+            API_VERSION: '/api/v1',
+            RECONNECT_INTERVAL: 5000,
+            REQUEST_TIMEOUT: 10000,
+            AUTH_TOKEN: localStorage.getItem('ldp_auth_token') || '',
+            AUTO_CONNECT: true,
+        };
+
+        let _socket = null;
+        let _connected = false;
+        let _reconnectTimer = null;
+        let _eventHandlers = {};
+
+        // --- Helpers ---
+        function _buildUrl(endpoint) {
+            return `${CONFIG.BASE_URL}${CONFIG.API_VERSION}${endpoint}`;
+        }
+
+        function _headers() {
+            const h = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+            if (CONFIG.AUTH_TOKEN) h['Authorization'] = `Bearer ${CONFIG.AUTH_TOKEN}`;
+            return h;
+        }
+
+        async function _request(method, endpoint, body = null, options = {}) {
+            const url = _buildUrl(endpoint);
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), options.timeout || CONFIG.REQUEST_TIMEOUT);
+
+            try {
+                const fetchOpts = { method, headers: _headers(), signal: controller.signal };
+                if (body && method !== 'GET') fetchOpts.body = JSON.stringify(body);
+                
+                const res = await fetch(url, fetchOpts);
+                clearTimeout(timeout);
+
+                if (!res.ok) {
+                    const errData = await res.json().catch(() => ({}));
+                    throw { status: res.status, message: errData.detail || res.statusText, data: errData };
+                }
+                return await res.json();
+            } catch (err) {
+                clearTimeout(timeout);
+                if (err.name === 'AbortError') {
+                    throw { status: 408, message: 'Request timeout' };
+                }
+                throw err;
+            }
+        }
+
+        // --- Connection Status UI ---
+        function _updateStatus(connected, text) {
+            _connected = connected;
+            const dot = document.getElementById('backend-status-dot');
+            const label = document.getElementById('backend-status-text');
+            const container = document.getElementById('backend-status');
+            if (!dot || !label || !container) return;
+
+            if (connected) {
+                dot.className = 'w-2 h-2 rounded-full bg-green-500 animate-pulse';
+                label.textContent = text || 'BACKEND: CONNECTED';
+                container.className = container.className.replace(/bg-red-900\/30 text-red-400 border-red-800/g, 'bg-green-900/30 text-green-400 border-green-800');
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-red-500';
+                label.textContent = text || 'BACKEND: DISCONNECTED';
+                container.className = container.className.replace(/bg-green-900\/30 text-green-400 border-green-800/g, 'bg-red-900/30 text-red-400 border-red-800');
+            }
+        }
+
+        // --- Socket.IO Real-Time ---
+        function connectSocket() {
+            if (_socket && _socket.connected) return;
+
+            try {
+                _socket = io(CONFIG.WS_URL, {
+                    transports: ['websocket', 'polling'],
+                    auth: { token: CONFIG.AUTH_TOKEN },
+                    reconnection: true,
+                    reconnectionDelay: CONFIG.RECONNECT_INTERVAL,
+                    reconnectionAttempts: Infinity,
+                });
+
+                _socket.on('connect', () => {
+                    console.log('[API] Socket.IO connected:', _socket.id);
+                    _updateStatus(true, 'BACKEND: LIVE');
+                    showToast('✅ Backend connecté en temps réel', 'success');
+                    _emit('connected', { socketId: _socket.id });
+                });
+
+                _socket.on('disconnect', (reason) => {
+                    console.warn('[API] Socket.IO disconnected:', reason);
+                    _updateStatus(false, 'BACKEND: DISCONNECTED');
+                    _emit('disconnected', { reason });
+                });
+
+                _socket.on('connect_error', (err) => {
+                    console.warn('[API] Socket.IO error:', err.message);
+                    _updateStatus(false, 'BACKEND: ERROR');
+                });
+
+                // --- Real-time event listeners ---
+                _socket.on('device:update', (data) => _emit('device:update', data));
+                _socket.on('device:status', (data) => _emit('device:status', data));
+                _socket.on('task:progress', (data) => _emit('task:progress', data));
+                _socket.on('task:complete', (data) => _emit('task:complete', data));
+                _socket.on('log:entry', (data) => _emit('log:entry', data));
+                _socket.on('stealth:alert', (data) => _emit('stealth:alert', data));
+                _socket.on('detection:result', (data) => _emit('detection:result', data));
+                _socket.on('performance:metrics', (data) => _emit('performance:metrics', data));
+                _socket.on('macro:status', (data) => _emit('macro:status', data));
+                _socket.on('stream:frame', (data) => _emit('stream:frame', data));
+
+            } catch (err) {
+                console.error('[API] Socket init failed:', err);
+                _updateStatus(false, 'BACKEND: FAILED');
+            }
+        }
+
+        function disconnectSocket() {
+            if (_socket) { _socket.disconnect(); _socket = null; }
+            _updateStatus(false);
+        }
+
+        function socketEmit(event, data) {
+            if (_socket && _socket.connected) {
+                _socket.emit(event, data);
+            } else {
+                console.warn('[API] Socket not connected, cannot emit:', event);
+            }
+        }
+
+        // --- Internal Event Bus ---
+        function _emit(event, data) {
+            if (_eventHandlers[event]) {
+                _eventHandlers[event].forEach(fn => { try { fn(data); } catch(e) { console.error(`[API] Handler error for ${event}:`, e); } });
+            }
+        }
+
+        function on(event, handler) {
+            if (!_eventHandlers[event]) _eventHandlers[event] = [];
+            _eventHandlers[event].push(handler);
+        }
+
+        function off(event, handler) {
+            if (!_eventHandlers[event]) return;
+            _eventHandlers[event] = _eventHandlers[event].filter(fn => fn !== handler);
+        }
+
+        // ================================================================
+        //  REST API ENDPOINTS - All Modules
+        // ================================================================
+
+        // --- Health / System ---
+        const System = {
+            health:     () => _request('GET', '/health'),
+            status:     () => _request('GET', '/system/status'),
+            config:     () => _request('GET', '/system/config'),
+            updateConfig: (cfg) => _request('PUT', '/system/config', cfg),
+        };
+
+        // --- Devices ---
+        const Devices = {
+            list:       () => _request('GET', '/devices'),
+            get:        (id) => _request('GET', `/devices/${id}`),
+            start:      (id) => _request('POST', `/devices/${id}/start`),
+            stop:       (id) => _request('POST', `/devices/${id}/stop`),
+            restart:    (id) => _request('POST', `/devices/${id}/restart`),
+            startAll:   () => _request('POST', '/devices/start-all'),
+            stopAll:    () => _request('POST', '/devices/stop-all'),
+            screenshot: (id) => _request('GET', `/devices/${id}/screenshot`),
+            shell:      (id, cmd) => _request('POST', `/devices/${id}/shell`, { command: cmd }),
+            install:    (id, apk) => _request('POST', `/devices/${id}/install`, { apk_path: apk }),
+        };
+
+        // --- Profiles ---
+        const Profiles = {
+            list:       () => _request('GET', '/profiles'),
+            get:        (id) => _request('GET', `/profiles/${id}`),
+            create:     (data) => _request('POST', '/profiles', data),
+            update:     (id, data) => _request('PUT', `/profiles/${id}`, data),
+            delete:     (id) => _request('DELETE', `/profiles/${id}`),
+            apply:      (id, deviceId) => _request('POST', `/profiles/${id}/apply`, { device_id: deviceId }),
+            spoof:      (id) => _request('POST', `/profiles/${id}/spoof`),
+            randomize:  () => _request('POST', '/profiles/randomize-all'),
+        };
+
+        // --- Macros ---
+        const Macros = {
+            list:       () => _request('GET', '/macros'),
+            get:        (id) => _request('GET', `/macros/${id}`),
+            create:     (data) => _request('POST', '/macros', data),
+            update:     (id, data) => _request('PUT', `/macros/${id}`, data),
+            delete:     (id) => _request('DELETE', `/macros/${id}`),
+            run:        (id, deviceIds) => _request('POST', `/macros/${id}/run`, { device_ids: deviceIds }),
+            stop:       (id) => _request('POST', `/macros/${id}/stop`),
+            record:     (deviceId) => _request('POST', '/macros/record', { device_id: deviceId }),
+            stopRecord: () => _request('POST', '/macros/record/stop'),
+        };
+
+        // --- Tasks ---
+        const Tasks = {
+            list:       () => _request('GET', '/tasks'),
+            get:        (id) => _request('GET', `/tasks/${id}`),
+            create:     (data) => _request('POST', '/tasks', data),
+            cancel:     (id) => _request('POST', `/tasks/${id}/cancel`),
+            retry:      (id) => _request('POST', `/tasks/${id}/retry`),
+            queue:      () => _request('GET', '/tasks/queue'),
+        };
+
+        // --- Stealth ---
+        const Stealth = {
+            status:     () => _request('GET', '/stealth/status'),
+            riskScore:  () => _request('GET', '/stealth/risk-score'),
+            fingerprint:(id) => _request('GET', `/stealth/fingerprint/${id}`),
+            spoofAll:   () => _request('POST', '/stealth/spoof-all'),
+            rotateProxy:() => _request('POST', '/stealth/rotate-proxy'),
+            config:     () => _request('GET', '/stealth/config'),
+            updateConfig:(data) => _request('PUT', '/stealth/config', data),
+        };
+
+        // --- YOLO / Detection ---
+        const Detection = {
+            scan:       (deviceId, opts) => _request('POST', '/detection/scan', { device_id: deviceId, ...opts }),
+            models:     () => _request('GET', '/detection/models'),
+            train:      (data) => _request('POST', '/detection/train', data),
+            trainStatus:() => _request('GET', '/detection/train/status'),
+            upload:     async (file) => {
+                const form = new FormData();
+                form.append('file', file);
+                const res = await fetch(_buildUrl('/detection/upload'), {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${CONFIG.AUTH_TOKEN}` },
+                    body: form,
+                });
+                if (!res.ok) throw { status: res.status, message: 'Upload failed' };
+                return res.json();
+            },
+            exportDataset: () => _request('POST', '/detection/export'),
+        };
+
+        // --- Touch Control ---
+        const Touch = {
+            tap:    (deviceId, x, y, opts) => _request('POST', '/touch/tap', { device_id: deviceId, x, y, ...opts }),
+            swipe:  (deviceId, x1, y1, x2, y2, opts) => _request('POST', '/touch/swipe', { device_id: deviceId, x1, y1, x2, y2, ...opts }),
+            pinch:  (deviceId, opts) => _request('POST', '/touch/pinch', { device_id: deviceId, ...opts }),
+            shake:  (deviceId) => _request('POST', `/touch/shake/${deviceId}`),
+            broadcast: (action, params) => socketEmit('touch:broadcast', { action, ...params }),
+        };
+
+        // --- Streaming (WebRTC) ---
+        const Stream = {
+            start:  (deviceId) => _request('POST', `/stream/${deviceId}/start`),
+            stop:   (deviceId) => _request('POST', `/stream/${deviceId}/stop`),
+            offer:  (deviceId, sdp) => _request('POST', `/stream/${deviceId}/offer`, { sdp }),
+            answer: (deviceId, sdp) => _request('POST', `/stream/${deviceId}/answer`, { sdp }),
+            ice:    (deviceId, candidate) => _request('POST', `/stream/${deviceId}/ice`, { candidate }),
+        };
+
+        // --- Automation Flow ---
+        const Flow = {
+            list:   () => _request('GET', '/flows'),
+            get:    (id) => _request('GET', `/flows/${id}`),
+            create: (data) => _request('POST', '/flows', data),
+            update: (id, data) => _request('PUT', `/flows/${id}`, data),
+            delete: (id) => _request('DELETE', `/flows/${id}`),
+            run:    (id) => _request('POST', `/flows/${id}/run`),
+            stop:   (id) => _request('POST', `/flows/${id}/stop`),
+        };
+
+        // --- Performance ---
+        const Performance = {
+            metrics:    () => _request('GET', '/performance/metrics'),
+            history:    (range) => _request('GET', `/performance/history?range=${range || '1h'}`),
+            instances:  () => _request('GET', '/performance/instances'),
+        };
+
+        // --- Logs ---
+        const Logs = {
+            list:   (filters) => _request('GET', `/logs?${new URLSearchParams(filters || {})}`),
+            clear:  () => _request('DELETE', '/logs'),
+            export: () => _request('GET', '/logs/export'),
+        };
+
+        // --- Scripts ---
+        const Scripts = {
+            list:   () => _request('GET', '/scripts'),
+            get:    (id) => _request('GET', `/scripts/${id}`),
+            create: (data) => _request('POST', '/scripts', data),
+            update: (id, data) => _request('PUT', `/scripts/${id}`, data),
+            delete: (id) => _request('DELETE', `/scripts/${id}`),
+            run:    (id, deviceId) => _request('POST', `/scripts/${id}/run`, { device_id: deviceId }),
+        };
+
+        // ================================================================
+        //  CONFIGURATION PANEL (Overlay Modal)
+        // ================================================================
+        function showConnectionPanel() {
+            let panel = document.getElementById('api-config-panel');
+            if (panel) { panel.classList.toggle('hidden'); return; }
+
+            panel = document.createElement('div');
+            panel.id = 'api-config-panel';
+            panel.className = 'fixed inset-0 bg-black/80 z-[200] flex items-center justify-center p-8';
+            panel.innerHTML = `
+                <div class="bg-[#161b22] w-full max-w-lg rounded-xl border border-gray-700 shadow-2xl">
+                    <div class="p-4 border-b border-gray-700 flex justify-between items-center bg-[#0d1117] rounded-t-xl">
+                        <h2 class="text-lg font-black text-white"><i class="fas fa-plug text-blue-500 mr-2"></i>Backend Connection</h2>
+                        <button onclick="document.getElementById('api-config-panel').classList.add('hidden')" class="text-gray-400 hover:text-white text-xl">&times;</button>
+                    </div>
+                    <div class="p-6 space-y-4">
+                        <div>
+                            <label class="text-xs text-gray-500 mb-1 block font-bold uppercase">API Base URL</label>
+                            <input id="cfg-api-url" type="text" value="${CONFIG.BASE_URL}" 
+                                class="w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-gray-300 font-mono focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-500 mb-1 block font-bold uppercase">WebSocket URL</label>
+                            <input id="cfg-ws-url" type="text" value="${CONFIG.WS_URL}" 
+                                class="w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-gray-300 font-mono focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-500 mb-1 block font-bold uppercase">Auth Token (JWT)</label>
+                            <input id="cfg-auth-token" type="password" value="${CONFIG.AUTH_TOKEN}" placeholder="Bearer token..."
+                                class="w-full bg-gray-900 border border-gray-700 rounded p-2 text-sm text-gray-300 font-mono focus:border-blue-500 focus:outline-none">
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input id="cfg-auto-connect" type="checkbox" ${CONFIG.AUTO_CONNECT ? 'checked' : ''} class="accent-blue-500 w-4 h-4">
+                            <label class="text-sm text-gray-300">Auto-connect on page load</label>
+                        </div>
+
+                        <div id="cfg-status" class="bg-gray-900 p-3 rounded border border-gray-700 text-sm font-mono text-gray-400">
+                            Status: ${_connected ? '<span class="text-green-400">Connected</span>' : '<span class="text-red-400">Disconnected</span>'}
+                        </div>
+
+                        <div class="flex gap-3 pt-2">
+                            <button onclick="ApiService._applyConfig()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2 rounded text-sm font-bold transition">
+                                <i class="fas fa-save mr-2"></i>Save & Connect
+                            </button>
+                            <button onclick="ApiService.testConnection()" class="bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded text-sm transition">
+                                <i class="fas fa-heartbeat mr-2"></i>Test
+                            </button>
+                            <button onclick="ApiService.disconnectSocket(); document.getElementById('cfg-status').innerHTML='Status: <span class=\\'text-yellow-400\\'>Disconnected</span>'" 
+                                class="bg-red-900/50 hover:bg-red-900 text-red-400 px-4 py-2 rounded text-sm transition">
+                                <i class="fas fa-unlink mr-2"></i>Disconnect
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(panel);
+        }
+
+        function _applyConfig() {
+            CONFIG.BASE_URL = document.getElementById('cfg-api-url').value.replace(/\/+$/, '');
+            CONFIG.WS_URL = document.getElementById('cfg-ws-url').value.replace(/\/+$/, '');
+            CONFIG.AUTH_TOKEN = document.getElementById('cfg-auth-token').value;
+            CONFIG.AUTO_CONNECT = document.getElementById('cfg-auto-connect').checked;
+
+            localStorage.setItem('ldp_api_url', CONFIG.BASE_URL);
+            localStorage.setItem('ldp_ws_url', CONFIG.WS_URL);
+            localStorage.setItem('ldp_auth_token', CONFIG.AUTH_TOKEN);
+
+            disconnectSocket();
+            connectSocket();
+            
+            const statusEl = document.getElementById('cfg-status');
+            if (statusEl) statusEl.innerHTML = 'Status: <span class="text-yellow-400">Connecting...</span>';
+            showToast('⚙️ Configuration sauvegardée', 'info');
+        }
+
+        async function testConnection() {
+            const statusEl = document.getElementById('cfg-status');
+            if (statusEl) statusEl.innerHTML = 'Status: <span class="text-yellow-400">Testing...</span>';
+            try {
+                const res = await System.health();
+                if (statusEl) statusEl.innerHTML = `Status: <span class="text-green-400">✅ API reachable</span> — ${res.version || 'OK'}`;
+                showToast('✅ Backend accessible', 'success');
+            } catch (err) {
+                const msg = err.message || 'Connection refused';
+                if (statusEl) statusEl.innerHTML = `Status: <span class="text-red-400">❌ ${msg}</span>`;
+                showToast(`❌ Connexion échouée: ${msg}`, 'error');
+            }
+        }
+
+        // ================================================================
+        //  HOOK INTO EXISTING UI FUNCTIONS (Non-destructive wrapping)
+        // ================================================================
+        function hookExistingFunctions() {
+
+            // --- Devices: override initDevices to fetch real data ---
+            const _origInitDevices = window.initDevices;
+            window.initDevices = async function() {
+                if (!_connected) { if (_origInitDevices) _origInitDevices(); return; }
+                try {
+                    const devices = await Devices.list();
+                    const container = document.getElementById('devices-grid');
+                    if (!container || !devices.length) { if (_origInitDevices) _origInitDevices(); return; }
+
+                    container.innerHTML = devices.map(d => `
+                        <div class="glass-panel p-3 rounded-lg border border-gray-700 group hover:border-blue-500 transition cursor-pointer" data-device-id="${d.id}">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-xs font-bold text-gray-400">${d.name || 'LDPlayer-' + d.id}</span>
+                                <div class="w-2 h-2 rounded-full ${d.status === 'online' ? 'bg-green-500 shadow-[0_0_5px_rgba(34,197,94,0.5)]' : 'bg-red-500'}"></div>
+                            </div>
+                            <div class="aspect-video bg-black rounded mb-2 relative overflow-hidden">
+                                <div class="absolute inset-0 flex items-center justify-center text-gray-700 text-xs">
+                                    ${d.status === 'online' ? '<i class="fas fa-gamepad fa-2x opacity-20"></i>' : 'OFFLINE'}
+                                </div>
+                                ${d.fps ? '<div class="absolute bottom-1 right-1 text-[9px] bg-black/50 px-1 rounded text-white font-mono">' + d.fps + ' FPS</div>' : ''}
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="ApiService.Devices.start(${d.id}).then(()=>showToast('▶ Device ${d.id} started','success'))" class="flex-1 bg-gray-800 hover:bg-gray-700 rounded py-1 text-[10px] text-gray-300"><i class="fas fa-play"></i></button>
+                                <button onclick="ApiService.Devices.shell(${d.id}, 'getprop').then(r=>console.log(r))" class="flex-1 bg-gray-800 hover:bg-gray-700 rounded py-1 text-[10px] text-gray-300"><i class="fas fa-terminal"></i></button>
+                                <button class="flex-1 bg-gray-800 hover:bg-gray-700 rounded py-1 text-[10px] text-gray-300"><i class="fas fa-cog"></i></button>
+                            </div>
+                        </div>
+                    `).join('');
+                } catch (err) {
+                    console.warn('[API] Devices fetch failed, falling back to dummy data:', err);
+                    if (_origInitDevices) _origInitDevices();
+                }
+            };
+
+            // --- Profiles: override functions to use API ---
+            const _origRenderProfiles = window.renderProfiles;
+            window.renderProfiles = async function() {
+                if (!_connected) { if (_origRenderProfiles) _origRenderProfiles(); return; }
+                try {
+                    const profiles = await Profiles.list();
+                    if (!profiles.length) { if (_origRenderProfiles) _origRenderProfiles(); return; }
+                    // Update local data cache
+                    window.profilesData.length = 0;
+                    profiles.forEach(p => window.profilesData.push(p));
+                    if (_origRenderProfiles) _origRenderProfiles();
+                } catch (err) {
+                    console.warn('[API] Profiles fetch failed:', err);
+                    if (_origRenderProfiles) _origRenderProfiles();
+                }
+            };
+
+            const _origSpoofProfile = window.spoofProfile;
+            window.spoofProfile = async function(id) {
+                if (!_connected) { if (_origSpoofProfile) _origSpoofProfile(id); return; }
+                try {
+                    await Profiles.spoof(id);
+                    showToast(`🔄 Spoofing ID via backend pour #${id}`, 'info');
+                } catch { if (_origSpoofProfile) _origSpoofProfile(id); }
+            };
+
+            const _origApplyProfile = window.applyProfile;
+            window.applyProfile = async function(id) {
+                if (!_connected) { if (_origApplyProfile) _origApplyProfile(id); return; }
+                try {
+                    await Profiles.apply(id);
+                    showToast(`✅ Profil #${id} appliqué via backend`, 'success');
+                } catch { if (_origApplyProfile) _origApplyProfile(id); }
+            };
+
+            const _origRandomize = window.randomizeAllProfiles;
+            window.randomizeAllProfiles = async function() {
+                if (!_connected) { if (_origRandomize) _origRandomize(); return; }
+                try {
+                    await Profiles.randomize();
+                    showToast('🎲 Randomisation via backend', 'info');
+                    renderProfiles();
+                } catch { if (_origRandomize) _origRandomize(); }
+            };
+
+            // --- Header stats: refresh from API ---
+            async function refreshDashboardStats() {
+                if (!_connected) return;
+                try {
+                    const status = await System.status();
+                    const statsCards = document.querySelectorAll('#module-dashboard .glass-panel .text-3xl');
+                    if (status.active_devices !== undefined && statsCards[0]) statsCards[0].innerHTML = `${status.active_devices}<span class="text-sm text-gray-500 font-normal">/${status.total_devices || 30}</span>`;
+                    if (status.success_rate !== undefined && statsCards[1]) statsCards[1].textContent = `${status.success_rate}%`;
+                    if (status.tasks_queued !== undefined && statsCards[2]) statsCards[2].textContent = status.tasks_queued;
+                    if (status.critical_alerts !== undefined && statsCards[3]) statsCards[3].textContent = status.critical_alerts;
+                } catch (err) { console.warn('[API] Dashboard refresh failed:', err); }
+            }
+
+            // --- Header ADB status from API ---
+            async function refreshHeaderStatus() {
+                if (!_connected) return;
+                try {
+                    const status = await System.status();
+                    const adbBadge = document.querySelector('header .bg-blue-900\\/30 .fa-server');
+                    if (adbBadge && status.adb_devices !== undefined) {
+                        adbBadge.parentElement.innerHTML = `<i class="fas fa-server"></i> ADB SERVER: CONNECTED (${status.adb_devices})`;
+                    }
+                    const stealthBadge = document.querySelector('header .bg-green-900\\/30');
+                    if (stealthBadge && status.stealth_active !== undefined) {
+                        const dot = stealthBadge.querySelector('.rounded-full');
+                        if (dot) dot.className = `w-2 h-2 rounded-full ${status.stealth_active ? 'bg-green-500 animate-pulse' : 'bg-yellow-500'}`;
+                    }
+                } catch { }
+            }
+
+            // --- Real-time listeners that update UI ---
+            on('device:update', (data) => {
+                console.log('[RT] Device update:', data);
+                if (document.getElementById('module-devices').classList.contains('active')) {
+                    window.initDevices();
+                }
+            });
+
+            on('task:progress', (data) => {
+                console.log('[RT] Task progress:', data);
+                // Could update task progress bars dynamically
+            });
+
+            on('log:entry', (data) => {
+                const container = document.getElementById('log-container');
+                if (!container) return;
+                const colors = { 'INFO': 'text-blue-400', 'WARN': 'text-yellow-400', 'ERR': 'text-red-400', 'DBUG': 'text-gray-500' };
+                const entry = document.createElement('div');
+                entry.className = 'hover:bg-gray-800 px-1 rounded';
+                entry.innerHTML = `<span class="text-gray-600">[${data.timestamp || new Date().toLocaleTimeString()}]</span> <span class="${colors[data.level] || 'text-gray-400'} font-bold w-8 inline-block">${data.level || 'INFO'}</span> <span class="text-gray-300">${data.message}</span>`;
+                container.prepend(entry);
+            });
+
+            on('performance:metrics', (data) => {
+                // Live performance update
+                const cpuEl = document.querySelector('#module-performance .text-2xl');
+                if (cpuEl && data.cpu) cpuEl.textContent = data.cpu + '%';
+            });
+
+            on('stealth:alert', (data) => {
+                showToast(`⚠️ Stealth Alert: ${data.message}`, 'error');
+            });
+
+            // --- Periodic refresh ---
+            on('connected', () => {
+                refreshDashboardStats();
+                refreshHeaderStatus();
+                // Refresh every 30s
+                setInterval(() => { refreshDashboardStats(); refreshHeaderStatus(); }, 30000);
+            });
+        }
+
+        // ================================================================
+        //  INITIALIZATION
+        // ================================================================
+        function init() {
+            hookExistingFunctions();
+            if (CONFIG.AUTO_CONNECT && CONFIG.BASE_URL) {
+                setTimeout(() => connectSocket(), 500);
+            }
+            console.log('[API] LDPlayer API Service initialized. Use ApiService.showConnectionPanel() to configure.');
+        }
+
+        // Run on DOM ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+
+        // ================================================================
+        //  PUBLIC API
+        // ================================================================
+        return {
+            CONFIG, System, Devices, Profiles, Macros, Tasks, Stealth,
+            Detection, Touch, Stream, Flow, Performance, Logs, Scripts,
+            connectSocket, disconnectSocket, socketEmit,
+            on, off, testConnection, showConnectionPanel,
+            _applyConfig,
+            get isConnected() { return _connected; },
+            get socket() { return _socket; },
+        };
+    })();
+
+    // Expose globally
+    window.ApiService = ApiService;
+    </script>
+
+</body>
+</html>
+
+
